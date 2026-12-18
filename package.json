@@ -1,0 +1,20 @@
+{
+  "name": "wompi-web",
+  "version": "1.0.0",
+  "description": "Checkout Wompi con proxy IPRoyal Colombia",
+  "main": "wompi_web.js",
+  "scripts": {
+    "start": "node wompi_web.js",
+    "dev": "node --watch wompi_web.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "express": "^4.21.2",
+    "http-proxy-agent": "^7.0.2",
+    "https-proxy-agent": "^7.0.6"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}
