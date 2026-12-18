@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wompi Web — Checkout</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.5);
+      border: 1px solid #334155;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; color: #f8fafc; }
+    .subtitle { font-size: .85rem; color: #94a3b8; margin-bottom: 20px; }
+    .badge {
+      display: inline-block; background: #0ea5e9; color: #fff;
+      font-size: .7rem; padding: 2px 8px; border-radius: 999px;
+      margin-left: 6px; vertical-align: middle;
+    }
+    label {
+      display: block; font-size: .8rem; color: #94a3b8;
+      margin: 12px 0 4px; font-weight: 600;
+    }
+    input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #334155; background: #0f172a;
+      color: #e2e8f0; font-size: .95rem; outline: none;
+      transition: border-color .15s;
+    }
+    input:focus { border-color: #0ea5e9; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    button {
+      width: 100%; margin-top: 20px; padding: 12px;
+      border: none; border-radius: 8px; background: #0ea5e9;
+      color: #fff; font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: background .15s;
+    }
+    button:hover { background: #0284c7; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .result {
+      margin-top: 18px; padding: 14px; border-radius: 8px;
+      background: #0f172a; border: 1px solid #334155;
+      font-size: .85rem; display: none;
+    }
+    .result.success { border-color: #22c55e; background: #052e16; }
+    .result.error   { border-color: #ef4444; background: #450a0a; }
+    .result .line { margin: 4px 0; }
+    .result .logs {
+      margin-top: 10px; max-height: 260px; overflow-y: auto;
+      font-family: 'Consolas', monospace; font-size: .75rem;
+      color: #94a3b8; white-space: pre-wrap; word-break: break-word;
+      border-top: 1px dashed #334155; padding-top: 8px;
+    }
+    .spinner {
+      display: none; width: 18px; height: 18px;
+      border: 2px solid #fff; border-top-color: transparent;
+      border-radius: 50%; animation: spin .7s linear infinite;
+      margin-right: 8px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Wompi Web <span class="badge">IPRoyal CO</span></h1>
+    <p class="subtitle">Checkout de prueba — proxy Colombia</p>
+
+    <form id="cardForm">
+      <label for="numero">Número de tarjeta</label>
+      <input id="numero" name="numero" inputmode="numeric" maxlength="19" placeholder="4242 4242 4242 4242" required />
+
+      <div class="row">
+        <div>
+          <label for="exp_month">Mes (MM)</label>
+          <input id="exp_month" name="exp_month" inputmode="numeric" maxlength="2" placeholder="12" required />
+        </div>
+        <div>
+          <label for="exp_year">Año (YY)</label>
+          <input id="exp_year" name="exp_year" inputmode="numeric" maxlength="2" placeholder="26" required />
+        </div>
+        <div>
+          <label for="cvc">CVC</label>
+          <input id="cvc" name="cvc" inputmode="numeric" maxlength="4" placeholder="123" required />
+        </div>
+      </div>
+
+      <label for="monto">Monto (COP)</label>
+      <input id="monto" name="monto" inputmode="decimal" placeholder="10000" required />
+
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" placeholder="cliente@example.com" required />
+
+      <button type="submit" id="payBtn">
+        <span class="spinner" id="spinner"></span>
+        <span id="btnText">Pagar</span>
+      </button>
+    </form>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('cardForm');
+    const payBtn = document.getElementById('payBtn');
+    const btnText = document.getElementById('btnText');
+    const spinner = document.getElementById('spinner');
+    const resultDiv = document.getElementById('result');
+
+    document.getElementById('numero').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 19)
+        .replace(/(.{4})/g, '$1 ').trim();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        numero: document.getElementById('numero').value.replace(/\s/g, ''),
+        cvc: document.getElementById('cvc').value.trim(),
+        exp_month: document.getElementById('exp_month').value.trim(),
+        exp_year: document.getElementById('exp_year').value.trim(),
+        monto: document.getElementById('monto').value.trim(),
+        email: document.getElementById('email').value.trim()
+      };
+
+      if (!payload.numero || !payload.cvc || !payload.exp_month || !payload.exp_year || !payload.monto || !payload.email) {
+        showResult(false, 'Faltan datos obligatorios.');
+        return;
+      }
+
+      setLoading(true);
+      resultDiv.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          showResult(true, data);
+        } else {
+          showResult(false, data);
+        }
+      } catch (err) {
+        showResult(false, { error: err.message, logs: [] });
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function setLoading(loading) {
+      payBtn.disabled = loading;
+      spinner.style.display = loading ? 'inline-block' : 'none';
+      btnText.textContent = loading ? 'Procesando...' : 'Pagar';
+    }
+
+    function showResult(success, data) {
+      resultDiv.style.display = 'block';
+      resultDiv.className = 'result ' + (success ? 'success' : 'error');
+
+      const lines = [];
+      if (success) {
+        lines.push(`<div class="line"><strong>✅ APROBADA</strong></div>`);
+        lines.push(`<div class="line">TX_ID: <code>${data.tx_id || '-'}</code></div>`);
+        lines.push(`<div class="line">Estado: <strong>${data.status || '-'}</strong></div>`);
+        lines.push(`<div class="line">Banco: ${data.issuer || '-'}</div>`);
+        lines.push(`<div class="line">3DS: ${data.is_three_ds ? 'Sí' : 'No (BYPASS)'}</div>`);
+        lines.push(`<div class="line">Monto: ${data.monto || '-'} COP</div>`);
+        lines.push(`<div class="line">Email: ${data.email || '-'}</div>`);
+        lines.push(`<div class="line">Proxy: ${data.proxy || '-'}</div>`);
+      } else {
+        lines.push(`<div class="line"><strong>❌ ERROR</strong></div>`);
+        lines.push(`<div class="line">${data.error || 'Error desconocido'}</div>`);
+      }
+
+      if (Array.isArray(data.logs) && data.logs.length) {
+        lines.push(`<div class="logs">${data.logs.map(l => escapeHtml(l)).join('\n')}</div>`);
+      }
+
+      resultDiv.innerHTML = lines.join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+  </script>
+</body>
+</html>
