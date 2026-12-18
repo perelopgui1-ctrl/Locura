@@ -1,7 +1,7 @@
 {
   "name": "wompi-web",
   "version": "1.0.0",
-  "description": "Checkout Wompi con proxy IPRoyal Colombia",
+  "description": "Integración Wompi (tokenización + transacción) lista para Render",
   "main": "wompi_web.js",
   "scripts": {
     "start": "node wompi_web.js",
@@ -14,7 +14,7 @@
     "https-proxy-agent": "^7.0.6"
   },
   "engines": {
-    "node": ">=18"
+    "node": "20.x"
   },
   "private": true
 }
